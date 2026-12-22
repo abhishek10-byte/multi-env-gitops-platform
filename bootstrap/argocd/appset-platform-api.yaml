@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-api
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: platform-dev
+            autoSync: "true"
+          - env: staging
+            namespace: platform-staging
+            autoSync: "true"
+          - env: prod
+            namespace: platform-prod
+            autoSync: "false"
+  template:
+    metadata:
+      name: "platform-api-{{ .env }}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/abhishek10-byte/multi-env-gitops-platform.git
+        targetRevision: main
+        path: helm/platform-api
+        helm:
+          valueFiles:
+            - "../../clusters/{{ .env }}/values.yaml"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true

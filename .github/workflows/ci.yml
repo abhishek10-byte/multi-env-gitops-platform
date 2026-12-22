@@ -1,0 +1,35 @@
+name: GitOps Platform CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  app-and-helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check platform-api
+        run: python -m py_compile apps/platform-api/app/main.py
+      - name: Build Docker image
+        run: docker build -t platform-api:ci ./apps/platform-api
+      - uses: azure/setup-helm@v4
+      - name: Lint and render Helm chart per env
+        run: |
+          helm lint ./helm/platform-api
+          for env in dev staging prod; do
+            helm template platform-api ./helm/platform-api -f ./clusters/$env/values.yaml > /dev/null
+          done
+
+  terraform-fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive infra/terraform

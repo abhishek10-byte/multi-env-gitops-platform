@@ -1,0 +1,10 @@
+services:
+  platform-api:
+    build: ./apps/platform-api
+    container_name: gitops-platform-api
+    environment:
+      APP_ENV: local
+      APP_VERSION: 1.0.0
+      GIT_SHA: local-dev
+    ports:
+      - "8080:8080"

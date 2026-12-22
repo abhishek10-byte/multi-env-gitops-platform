@@ -1,0 +1,12 @@
+replicaCount: 3
+image:
+  tag: "1.0.0"
+env:
+  APP_ENV: prod
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
