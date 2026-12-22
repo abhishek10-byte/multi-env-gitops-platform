@@ -1,10 +1,10 @@
-name: GitOps Platform CI
+﻿name: GitOps Platform CI
 
 on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, chore/runtime-proof-devsecops ]
 
 jobs:
   app-and-helm:
@@ -18,6 +18,13 @@ jobs:
         run: python -m py_compile apps/platform-api/app/main.py
       - name: Build Docker image
         run: docker build -t platform-api:ci ./apps/platform-api
+      - name: Scan platform-api image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: platform-api:ci
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: '0'
       - uses: azure/setup-helm@v4
       - name: Lint and render Helm chart per env
         run: |
@@ -26,10 +33,16 @@ jobs:
             helm template platform-api ./helm/platform-api -f ./clusters/$env/values.yaml > /dev/null
           done
 
-  terraform-fmt:
+  terraform-and-security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform fmt check
         run: terraform fmt -check -recursive infra/terraform
+      - name: Run Checkov IaC security scan
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: infra/terraform
+          framework: terraform
+          soft_fail: true
